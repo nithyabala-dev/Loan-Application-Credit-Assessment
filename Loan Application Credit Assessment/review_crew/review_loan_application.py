@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import os
 from pathlib import Path
 
@@ -9,8 +10,8 @@ from crewai.tools import tool
 import sys
 
 
-from policy_rag import search_credit_policy
-from schemas import CreditAssessmentBrief
+from .policy_rag import search_credit_policy
+from .schemas import CreditAssessmentBrief
 
 
 @tool("Search Credit Policy")
@@ -19,14 +20,14 @@ def search_policy_tool(query: str) -> str:
     rules = search_credit_policy(query)
     return str(rules)
 
-def review_loan_application(
+async def review_loan_application(
     application_id: str,
     requested_amount: float,
     tenure_months: int,
     annual_interest_rate: float,
 ) -> CreditAssessmentBrief:
     """Run multiple crew agents and return a CreditAssessmentBrief."""
-    llm = LLM(model="gemini/gemini-2.5-flash")
+    llm = LLM(model="gemini/gemini-3.8-flash")
 
     mcp_server_path = str(
         Path(__file__).resolve().parent.parent
@@ -44,7 +45,7 @@ def review_loan_application(
         env=server_env,
         args=[mcp_server_path],
         tool_filter=create_static_tool_filter(
-            allowed_tools_names=[
+            allowed_tool_names=[
                 "get_credit_bureau_report",
                 "get_bank_statement_summary",
                 "get_kyc_record",
@@ -125,11 +126,11 @@ def review_loan_application(
         description="A crew of agents to review a loan application and produce a CreditAssessmentBrief.",
         tasks=[check_finances, check_policies, check_risk],
         agents=[financial_analyst, compliance_officer, risk_assessor],
-        process=Process.sequential(),
+        process=Process.sequential,
         verbose=True,
     )
 
-    output = crew.kickoff(
+    output = await crew.kickoff_async(
         inputs={
             "application_id": application_id,
             "requested_amount": requested_amount,
@@ -149,11 +150,13 @@ if __name__ == "__main__":
     parser.add_argument("annual_interest_rate", type=float)
     args = parser.parse_args()
 
-    brief = review_loan_application(
-        application_id=args.application_id,
-        requested_amount=args.requested_amount,
-        tenure_months=args.tenure_months,
-        annual_interest_rate=args.annual_interest_rate,
+    brief = asyncio.run(
+        review_loan_application(
+            application_id=args.application_id,
+            requested_amount=args.requested_amount,
+            tenure_months=args.tenure_months,
+            annual_interest_rate=args.annual_interest_rate,
+        )
     )
     print(f"Credit Assessment Brief for {args.application_id}:")
     print(brief)

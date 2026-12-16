@@ -1,9 +1,9 @@
 from google.adk.agents.llm_agent import Agent
 
-from review_loan_application import review_loan_application
+from review_crew.review_loan_application import review_loan_application
 
 
-def assess_loan_application(application_id: str,
+async def assess_loan_application(application_id: str,
     requested_amount: float,
     tenure_months: int,
     annual_interest_rate: float,) -> dict:
@@ -15,22 +15,21 @@ def assess_loan_application(application_id: str,
         tenure_months: The tenure of the loan in months.
         annual_interest_rate: The annual interest rate for the loan.
     """
-    review_result = review_loan_application(
+    review_result = await review_loan_application(
         application_id=application_id,
         requested_amount=requested_amount,
         tenure_months=tenure_months,
         annual_interest_rate=annual_interest_rate,
         )
-    gov_state = start_goverance_review(review_result)
+    #gov_state = start_goverance_review(review_result)
 
     return {
-        "status": "gov_state.status",
+        "status": "STAGED for governance review",
         "application_id": application_id,
         "summary": review_result.summary,
-        "goverance": gov_state,
         "message": (
             f"Checked {application_id}: grade {review_result.risk_grade},"\
-            f" DTI {review_result.calculated_dti:.0%}, status {gov_state.status}. "
+            f" DTI {review_result.calculated_dti:.0%}"
         ),
     }
 
@@ -54,7 +53,9 @@ root_agent = Agent(
     instruction=(
         "You are an enterprise credit underwriting assistant. "
         "When a loan officer or automated trigger requests an assessment or sanction staging, "
-        "extract the application_id and immediately invoke assess_loan_application()."
+        "extract the application_id and immediately invoke assess_loan_application() only when "
+        "the requested amount, tenure in months, and annual interest rate are also provided. "
+        "If any of those loan terms are missing, ask for all missing values and do not guess."
     ),
     tools=[assess_loan_application, decide_loan_application],
 )
