@@ -7,9 +7,9 @@ from mcp.client.stdio import stdio_client
 
 
 def find_mcp_server() -> Path:
-    """Finds m2_bureau_mcp.py inside the sibling 'agent' folder."""
+    """Finds m2_bureau_mcp.py inside the sibling 'mcp_servers' folder."""
     here = Path(__file__).resolve().parent
-    server_path = here.parent / "agent" / "m2_bureau_mcp.py"
+    server_path = here.parent / "mcp_servers" / "m2_bureau_mcp.py"
     if server_path.exists():
         return server_path
     raise FileNotFoundError(f"Could not find MCP server at: {server_path}")
